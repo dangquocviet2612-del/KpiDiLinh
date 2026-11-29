@@ -764,3 +764,6 @@ select.input-base option {
     transition-duration: 0.01ms !important;
   }
 }
+@media (max-width: 1023px) {
+  .tammi-desktop-only { display: none !important; }
+}

@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Sidebar from "@/components/Sidebar";
 import RootLayout from "@/app/layout";
+import Script from "next/script";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/customers",
@@ -23,8 +24,9 @@ describe("sidebar theme switch", () => {
     const layout = RootLayout({ children: null });
     expect(layout.props["data-theme"]).toBe("dark");
     const script = layout.props.children[0].props.children;
-    expect(script.type).toBe("script");
-    new Function(script.props.dangerouslySetInnerHTML.__html)();
+    expect(script.type).toBe(Script);
+    expect(script.props.strategy).toBe("beforeInteractive");
+    new Function(script.props.children)();
     expect(document.documentElement).toHaveAttribute("data-theme", saved === "light" ? "light" : "dark");
   });
 

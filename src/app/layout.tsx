@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Script from "next/script";
 import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function RootLayout({
   return (
     <html lang="vi" data-theme="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var theme=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',theme==='light'?'light':'dark')}catch(e){}})();` }} />
+        <Script id="initial-theme" strategy="beforeInteractive">{`(function(){try{var theme=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',theme==='light'?'light':'dark')}catch(e){}})();`}</Script>
       </head>
       <body suppressHydrationWarning>
         <Toaster

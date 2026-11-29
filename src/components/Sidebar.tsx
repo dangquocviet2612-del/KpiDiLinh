@@ -198,6 +198,7 @@ export default function Sidebar({ userRole, userName }: { userRole: string; user
         { href: "/node-0tb", label: "Node 0TB", icon: <Zap size={20} /> },
     ];
 
+    if (canViewSummary) navLinks.push({ href: "/tammi", label: "Gửi báo cáo Tammi", icon: <Megaphone size={20} /> });
     if (userRole === "ADMIN") {
         navLinks.push({ href: "/ctv", label: "CTV", icon: <Users size={20} /> });
         navLinks.push({ href: "/logs", label: "Nhật ký", icon: <FolderClock size={20} /> });
@@ -262,7 +263,7 @@ export default function Sidebar({ userRole, userName }: { userRole: string; user
                                 setIsMobileOpen(false);
                             }}
                             aria-current={pathname === link.href ? "page" : undefined}
-                            className={cn(styles.navLink, pathname === link.href && styles.active)}
+                            className={cn(styles.navLink, link.href === "/tammi" && "tammi-desktop-only", pathname === link.href && styles.active)}
                         >
                             <span className={styles.icon}>{link.icon}</span>
                             {link.label}

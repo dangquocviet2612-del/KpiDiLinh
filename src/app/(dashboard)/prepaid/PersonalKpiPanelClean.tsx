@@ -1,5 +1,6 @@
 ﻿import type { CSSProperties, ChangeEvent } from "react";
 import { Loader2, Upload } from "lucide-react";
+import Link from "next/link";
 import styles from "./kpi.module.css";
 import PrepaidPanelState from "./PrepaidPanelState";
 
@@ -93,6 +94,7 @@ export default function PersonalKpiPanelClean(props: PersonalKpiPanelCleanProps)
       </div>
 
       <div className={`glass-panel ${styles.toolbar}`}>
+        {props.canSelectCtv && <Link className={`${props.surfaceActionBtnClass} tammi-desktop-only`} href="/tammi">Gửi báo cáo Tammi</Link>}
         {props.canSelectCtv && (
           <select
             className="input-base"

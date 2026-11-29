@@ -1,0 +1,37 @@
+.page {max-width:1180px;margin:auto;padding:clamp(12px,3vw,32px);display:grid;gap:18px;color:var(--foreground)}
+.page h1 {font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.035em;margin:0}
+.page h2 {font-size:1.1rem;margin:0}
+.panel {min-width:0;margin:0;padding:clamp(14px,2vw,24px);display:grid;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:16px}
+.srOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.controls {display:flex;flex-wrap:wrap;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.controls label {display:grid;gap:6px;font-size:.85rem;font-weight:600;flex:1 1 140px;max-width:322px;min-width:0}
+.controls input,.controls select,.toolbar input {min-width:0;width:100%;font:inherit;font-size:.94rem;background:var(--background);color:inherit;border:1px solid var(--border);border-radius:8px;padding:9px 12px;min-height:44px}
+:global([data-theme="dark"]) .controls input {color-scheme:dark}
+.toolbar,.footer {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toolbar input {max-width:230px}
+.people {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;max-height:318px;overflow:auto;padding:3px}
+.people label,.all {display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;font-size:.88rem}
+.people label {padding:8px 10px;border-radius:8px;background:var(--background);border:1px solid var(--border);overflow-wrap:anywhere}
+.people label:has(:checked) {border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--card))}
+.people input,.all input {accent-color:var(--primary);width:16px;height:16px;flex:none}
+.footer {border-top:1px solid var(--border);padding-top:16px;font-size:.9rem}
+.panel button {width:fit-content;min-height:44px;cursor:pointer}
+.panel button:disabled {cursor:default;opacity:.55}
+.panel>div>button:not(:global(.ui-action-btn)),.panel>button {background:var(--background);color:inherit;padding:8px 12px;border:1px solid var(--border);border-radius:8px}
+.preview {width:100%;max-width:800px;height:auto;border-radius:8px}
+@media(max-width:520px){.toolbar {align-items:stretch;flex-direction:column}.toolbar input {max-width:none}.people {max-height:245px}.footer {flex-wrap:wrap}.controls label {max-width:none}}
+
+.page h1 {display:flex;align-items:center;gap:10px}
+.page h1 svg,.personIcon,.search svg {color:var(--foreground);opacity:.55;flex:none}
+.panel {background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--foreground) 8%,transparent),transparent 34%),radial-gradient(ellipse at bottom left,color-mix(in srgb,#c78a50 11%,transparent),transparent 24%),var(--card);box-shadow:0 12px 32px #0001}
+.search {width:min(100%,266px);position:relative}
+.search svg {position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none}
+.search input {max-width:none;padding-left:40px}
+.people {scrollbar-color:color-mix(in srgb,var(--primary) 32%,var(--border)) transparent}
+.people label {background:color-mix(in srgb,var(--card) 82%,var(--background));transition:border-color .15s}
+.people label:hover,.people label:focus-within {border-color:var(--primary)}
+.people label:has(:checked) .personIcon {color:var(--primary);opacity:1}
+.personIcon {margin-left:auto}
+.footer strong {color:var(--primary)}
+.footer button {display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 18px;border-radius:13px;color:white;background:linear-gradient(110deg,#106b99,#087b73);border:1px solid #399dba}
+@media(max-width:520px){.search {width:100%}.page h1 svg {width:23px}}
