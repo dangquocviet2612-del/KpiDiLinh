@@ -9,7 +9,7 @@ export function amountImage(kind: "cuoc" | "cdt", account: string, from: string,
   const cuoc = kind === "cuoc";
   const accent = cuoc ? "#f3bb72" : "#62d9c1";
   const period = from === to ? date(from) : date(from) + " – " + date(to);
-  const money = number.format(amount) + " ₫";
+  const money = number.format(amount) + " đồng";
   const height = 382;
   if (!cuoc) {
     const groups = [
@@ -55,7 +55,7 @@ export function amountImage(kind: "cuoc" | "cdt", account: string, from: string,
     <text x="30" y="275" fill="${cuoc ? "#874f12" : "#076953"}" font-size="${Math.min(66,1080/money.length)}" font-weight="700">${money}</text>
     <rect x="0" y="310" width="800" height="72" fill="#edf3f4"/>
     <text x="32" y="355" fill="#34515d" font-size="23">${cuoc ? "Đã thu" : "Số giao dịch"}</text>
-    <text x="768" y="355" text-anchor="end" fill="#16394a" font-size="26" font-weight="700">${number.format(secondary)}${cuoc ? " ₫" : ""}</text>
+    <text x="768" y="355" text-anchor="end" fill="#16394a" font-size="26" font-weight="700">${number.format(secondary)}${cuoc ? " đồng" : ""}</text>
     </svg>`;
   return renderTammiPng(svg);
 }

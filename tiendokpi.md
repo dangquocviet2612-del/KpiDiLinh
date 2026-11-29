@@ -1,5 +1,10 @@
 # Tiến độ dự án KpiDiLinh
 
+## Sửa chữ thành ô vuông trong ảnh Tammi — 30/11/2026
+
+- Tái hiện trên Production: chữ ngoài ảnh đọc được nhưng PNG của KPI hiện ô vuông. Đóng gói font Geist và cấu hình Fontconfig cùng API cho cả KPI, Cước và CDT; dùng chữ “đồng” cho đơn vị tiền vì font thiếu ký tự ₫.
+- Đã so trực tiếp vùng tiêu đề trong PNG trước/sau trên domain chính: từ ô vuông thành “KPI cá nhân” có dấu. Kiểm tra qua ADMIN đến bước xem trước, nút gửi sẵn sàng; không gửi tin thật.
+
 ## Gửi báo cáo Tammi từ Production qua máy Windows — 30/11/2026
 
 - Đã phát hành [trang gửi báo cáo Tammi](https://kpidi-linh.vercel.app/tammi). Menu bên trái và lối tắt trong trang KPI chỉ hiện cho ADMIN/MANAGER ở chiều rộng từ 1024 px. Trang và API kiểm tra vai trò; MANAGER chỉ chọn được CTV thuộc quyền quản lý. Có tìm theo mã, lọc theo nhân viên quản lý và chọn cả nhóm.
