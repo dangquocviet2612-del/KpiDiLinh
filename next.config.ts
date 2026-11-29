@@ -13,6 +13,9 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/tammi": ["./assets/tammi/fonts.conf", "./node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf"],
+  },
   env: {
     NEXT_PUBLIC_CUSTOMER_IMPORT_MAX_BYTES: String(getCustomerImportMaxBytes() ?? 0),
     NEXT_PUBLIC_NODE_UPLOAD_MAX_BYTES: String(getNodeUploadMaxBytes() ?? 0),

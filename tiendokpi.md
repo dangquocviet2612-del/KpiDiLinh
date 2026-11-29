@@ -1,5 +1,14 @@
 # Tiến độ dự án KpiDiLinh
 
+## Gửi báo cáo Tammi từ Production qua máy Windows — 30/11/2026
+
+- Đã phát hành [trang gửi báo cáo Tammi](https://kpidi-linh.vercel.app/tammi). Menu bên trái và lối tắt trong trang KPI chỉ hiện cho ADMIN/MANAGER ở chiều rộng từ 1024 px. Trang và API kiểm tra vai trò; MANAGER chỉ chọn được CTV thuộc quyền quản lý. Có tìm theo mã, lọc theo nhân viên quản lý và chọn cả nhóm.
+- Mỗi CTV nhận ảnh riêng. KPI cá nhân có tổng điểm, tỷ lệ hoàn thành, điểm đạt và điểm tối đa từng chỉ tiêu. Cước còn thiếu dùng cùng công thức với màn Cước. CDT đã thu hiển thị tổng tiền, số giao dịch và số account riêng biệt theo FTTH, THS, CAMERA trong kỳ.
+- KPI và Cước mặc định lấy ngày có dữ liệu mới nhất của từng loại trong phạm vi quyền. CDT mặc định từ đầu tháng đến hôm nay theo giờ Việt Nam. Có thể đổi kỳ, xem trước từng ảnh và chọn **Cả 3 báo cáo** để gửi một lượt; ảnh thiếu dữ liệu hoặc không khớp danh bạ có lý do trên màn hình.
+- Production tạo và ký ảnh. Bộ gửi trên máy Windows xác minh chữ ký, đối chiếu danh bạ VietDQ và chuyển ảnh cho Tammi. Mở web trên chính máy đã cài bộ gửi, đăng nhập Tammi và cho phép trình duyệt truy cập mạng cục bộ khi được hỏi. Đã cài bộ gửi tự khởi động khi đăng nhập Windows trên máy hiện tại.
+- GitHub `main`: `5aac2ce` thêm menu và báo cáo, `a093783` nối Production với Windows. Vercel đã promote `dpl_229zKJFbSbXNViZyvbNA9ywV1uj8`. Mốc rollback trước phát hành: `dpl_Arj3iHYHLk33APwonnUdEuwU1KFL`.
+- Kiểm tra: TypeScript và production build đạt; lint còn một cảnh báo về thẻ ảnh xem trước. Trên domain chính đã đăng nhập ADMIN bằng Chrome, tải danh sách CTV, tạo ảnh KPI, xác minh qua bộ gửi Windows và thấy nút gửi bật. **Chưa bấm gửi tin thật cho CTV**; chưa nghiệm thu gửi đủ ba ảnh hoặc đăng nhập MANAGER trên Production.
+
 ## Sửa Hủy/thoát form sau cảnh báo trùng — 02/11/2026
 
 - Dialog xác nhận có backdrop1200 bị form khách hàng2000 che. Nâng lớp dialog chung lên2200, trên form/sidebar; giữ xác nhận bỏ thay đổi.

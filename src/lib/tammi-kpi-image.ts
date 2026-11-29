@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { renderTammiPng } from "./tammi-raster";
 
 type Score = { displayName: string; completionPercent: number; achievedScore: number; maxScore: number };
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -57,5 +57,5 @@ export async function kpiImage(account:string,date:string,earned:number,base:num
     ${rect(16,244,768,103,"#f6f9fa")}${stats}${rect(272,257,1,75,"#dce6e8")}${rect(528,257,1,75,"#dce6e8")}
     ${text(40,389,"CHỈ TIÊU ("+rows.length+")",17,"#526b7d",true)}${text(483,389,"HOÀN THÀNH",16,"#526b7d",true,"middle")}${text(635,389,"ĐIỂM ĐẠT",16,"#526b7d",true,"end")}${text(754,389,"ĐIỂM TỐI ĐA",16,"#526b7d",true,"end")}
     ${rect(40,409,714,1,"#dce6eb")}${table}</g></svg>`;
-  return sharp(Buffer.from(svg),{density:144}).png().toBuffer();
+  return renderTammiPng(svg);
 }

@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { renderTammiPng } from "./tammi-raster";
 
 const number = new Intl.NumberFormat("vi-VN", {maximumFractionDigits: 2});
 const date = (iso: string) => iso.split("-").reverse().join("/");
@@ -42,7 +42,7 @@ export function amountImage(kind: "cuoc" | "cdt", account: string, from: string,
       <rect y="325" width="800" height="75" fill="#edf2f5"/><text x="32" y="373" font-size="25" fill="#162b39">Số giao dịch</text>
       <text x="768" y="374" text-anchor="end" fill="#142c39" font-size="34" font-weight="700">${number.format(secondary)}</text></g>
       <text x="32" y="442" font-size="24" fill="#b8cbd8">Cơ cấu thuê bao</text>${cards}</g></svg>`;
-    return sharp(Buffer.from(svg), {density:144}).png().toBuffer();
+    return renderTammiPng(svg);
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}" font-family="Arial">
     <rect width="800" height="${height}" fill="#ffffff"/>
@@ -57,5 +57,5 @@ export function amountImage(kind: "cuoc" | "cdt", account: string, from: string,
     <text x="32" y="355" fill="#34515d" font-size="23">${cuoc ? "Đã thu" : "Số giao dịch"}</text>
     <text x="768" y="355" text-anchor="end" fill="#16394a" font-size="26" font-weight="700">${number.format(secondary)}${cuoc ? " ₫" : ""}</text>
     </svg>`;
-  return sharp(Buffer.from(svg), {density:144}).png().toBuffer();
+  return renderTammiPng(svg);
 }
