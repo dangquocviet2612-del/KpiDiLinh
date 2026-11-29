@@ -1,12 +1,14 @@
 import {auth} from "@/auth";
 import {prisma} from "@/lib/prisma";
 import {reportImage} from "@/lib/tammi-report";
-import {randomUUID} from "node:crypto";
+import {randomUUID,createHash} from "node:crypto";
+import {publicKey,ticket} from "@/lib/tammi-sign";
 import {mkdir,readFile,writeFile,access} from "node:fs/promises";
 import path from "node:path";
 import {spawn} from "node:child_process";
 
 export const runtime = "nodejs";
+export async function GET(){return Response.json({key:publicKey()});}
 const jobs = () => path.join(process.cwd(),".local","tammi-jobs");
 type Item = {name:string; account?:string; phone:string; file:string; channel:"Tami"; message:string};
 type Job = {owner:string; batch:Item[]; created:number};
@@ -15,9 +17,9 @@ const jsonFile = async (p:string) => JSON.parse((await readFile(p,"utf8")).repla
 const fail = (error:string,status=400) => Response.json({error},{status});
 const date = (s:unknown): s is string => typeof s==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 export async function POST(req:Request) {
-  if (!["localhost","127.0.0.1"].includes(new URL(req.url).hostname) || process.platform !== "win32") return fail("Bộ gửi cần chạy trên máy Windows local.",503);
   const host = req.headers.get("host") ?? "";
-  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || req.headers.get("origin") !== "http://"+host || !req.headers.get("content-type")?.startsWith("application/json")) return fail("Yêu cầu không hợp lệ.",403);
+  const local=process.platform==="win32" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  if (req.headers.get("origin") !== (local?"http://":"https://")+host || !req.headers.get("content-type")?.startsWith("application/json")) return fail("Yêu cầu không hợp lệ.",403);
   const session = await auth();
   if (!session?.user.name || !["ADMIN","MANAGER"].includes(session.user.role)) return fail("Không có quyền gửi.",403);
   const owner = session.user.name;
@@ -25,6 +27,16 @@ export async function POST(req:Request) {
     const b = await req.json();
     const users = await prisma.user.findMany({where:{role:"CTV",...(session.user.role==="MANAGER"?{managerCode:owner}:{})},select:{username:true,managerCode:true}});
     const allowed = new Set(users.map(u=>u.username));
+    if (!local && b.action==="image") {
+      if (!allowed.has(b.account) || !["cuoc","cdt","kpi"].includes(b.kind) || !date(b.from) || !date(b.to) || b.to<b.from || (b.kind!=="cdt" && b.from!==b.to)) return fail("Kỳ báo cáo hoặc CTV không hợp lệ.",403);
+      const png=await reportImage(b.kind,b.account,b.from,b.to);
+      const name=b.account+" · "+({kpi:"KPI",cuoc:"Cước",cdt:"CDT"} as Record<string,string>)[b.kind];
+      return Response.json({name,image:png?.toString("base64"),proof:png?ticket({action:"image",owner,account:b.account,name,hash:createHash("sha256").update(png).digest("hex")}):null});
+    }
+    if (!local && ["send","status","prepare"].includes(b.action)) {
+      if(typeof b.id!=="string" || !/^[0-9a-f-]{36}$/i.test(b.id) || !Array.isArray(b.accounts) || b.accounts.some((a:string)=>!allowed.has(a))) return fail("Danh sách gửi không hợp lệ.",403);
+      return Response.json({proof:ticket({action:b.action,id:b.id,owner,accounts:b.accounts})});
+    }
     if (b.action === "list") {
       const where = {ctvUser:{in:[...allowed]}};
       const [kpi,cuoc,cdt] = await Promise.all([
@@ -35,6 +47,7 @@ export async function POST(req:Request) {
       return Response.json({users:[...allowed].sort(),managers:Object.fromEntries(users.map(u=>[u.username,u.managerCode?.trim() || ""])),
         latest:{kpi:kpi._max.reportDate,cuoc:cuoc._max.reportDate,cdt:cdt._max.transactionDate}});
     }
+    if (!local) return fail("Yêu cầu Tammi không hợp lệ.");
     if (b.action === "preview") {
       const all = b.kind === "all";
       if (!["cuoc","cdt","kpi","all"].includes(b.kind) || !date(b.from) || !date(b.to) || b.to<b.from || (!all && b.kind!=="cdt" && b.from!==b.to) || (all && (!date(b.kpiDate)||!date(b.cuocDate)))) return fail("Kỳ báo cáo không hợp lệ.");

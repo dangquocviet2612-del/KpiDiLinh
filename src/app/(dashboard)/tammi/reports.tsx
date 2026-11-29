@@ -9,6 +9,18 @@ async function call<T>(body:Record<string,unknown>):Promise<T> {
   if (!r.ok) throw new Error(data.error || "Không kết nối được bộ gửi.");
   return data;
 }
+const onProduction=()=>window.location.hostname==="kpidi-linh.vercel.app";
+async function bridge<T>(body:Record<string,unknown>):Promise<T>{
+  const r=await fetch("http://127.0.0.1:43861/tammi",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)}).catch(()=>{throw new Error("Chưa kết nối được bộ gửi Windows. Kiểm tra máy đang chạy bộ gửi và cho phép trình duyệt kết nối mạng cục bộ.");});
+  const result=await r.json();
+  if(!r.ok)throw new Error(result.error || "Bộ gửi Windows gặp lỗi.");
+  return result;
+}
+async function dispatch<T>(action:string,id:string,accounts:string[]):Promise<T>{
+  if(!onProduction())return call<T>({action,id});
+  const {proof}=await call<{proof:string}>({action,id,accounts});
+  return bridge<T>({action,id,proof});
+}
 const statuses:Record<string,string>={Submitted:"Đã thao tác gửi",Pending:"Chờ gửi",Attempting:"Đang gửi",FailedBeforeSend:"Lỗi trước khi gửi",NeedsReview:"Cần kiểm tra trên Tammi"};
 export default function Reports(){
   const [users,setUsers]=useState<string[]>([]),[selected,select]=useState<string[]>([]);
@@ -30,7 +42,7 @@ export default function Reports(){
     let timer:ReturnType<typeof setTimeout>;
     const poll=async()=>{
       try{
-        const d=await call<{done:boolean;items:{name:string;status:string}[]}>({action:"status",id:sending});
+        const d=await dispatch<{done:boolean;items:{name:string;status:string}[]}>("status",sending,selected);
         if(stopped)return;
         setResults(Object.fromEntries(d.items.map(i=>[i.name,statuses[i.status]??i.status])));
         setError("");
@@ -40,7 +52,7 @@ export default function Reports(){
     };
     void poll();
     return ()=>{stopped=true;clearTimeout(timer);};
-  },[sending]);
+  },[sending,selected]);
   function clear(){setRows([]);setId("");setResults({});setError("");}
   function changeReport(nextKind:string){
     clear();
@@ -53,13 +65,30 @@ export default function Reports(){
   async function preview(){
     clear();setBusy(true);
     try{
+      if(onProduction()){
+        const batchId=crypto.randomUUID();
+        await dispatch("prepare",batchId,selected);
+        const periods=kind==="all"?[
+          {kind:"kpi",from:bundleDates.kpi??latest.kpi,to:bundleDates.kpi??latest.kpi},
+          {kind:"cuoc",from:bundleDates.cuoc??latest.cuoc,to:bundleDates.cuoc??latest.cuoc},
+          {kind:"cdt",from,to:end}
+        ]:[{kind,from,to:range?end:from}];
+        const list:Preview[]=[];
+        for(const account of selected)for(const period of periods){
+          const item=await call<{name:string;image?:string;proof?:string}>({action:"image",account,...period});
+          const {reason}=item.image ? await bridge<{reason:string}>({action:"image",id:batchId,image:item.image,proof:item.proof}) : {reason:"Không có dữ liệu"};
+          list.push({name:item.name,image:item.image,reason});
+        }
+        setRows(list);setId(batchId);setActive(list.find(i=>i.image)?.name??"");
+        return;
+      }
       const d=await call<{id:string;previews:Preview[]}>({action:"preview",accounts:selected,kind,from,to:range?end:from,kpiDate:bundleDates.kpi??latest.kpi,cuocDate:bundleDates.cuoc??latest.cuoc});
       setRows(d.previews);setId(d.id);setActive(d.previews.find(i=>i.image)?.name??"");
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   async function send(){
     setBusy(true);
-    try{await call({action:"send",id});setSending(id);setId("");}
+    try{await dispatch("send",id,selected);setSending(id);setId("");}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   const image=rows.find(r=>r.name===active)?.image;
