@@ -7,6 +7,13 @@ try {
     if (!$held) { throw 'Another Tammi batch is running' }
     $helper = Join-Path $env:APPDATA 'VietDQ/zalo_helper.ps1'
     if (!(Select-String -LiteralPath $helper -SimpleMatch 'function Send-TamiDispatchItem' -Quiet)) { throw 'Tammi helper unavailable' }
+    $items = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $Folder 'batch.json') | ConvertFrom-Json
+    if (@($items | Group-Object account,phone | Where-Object { $_.Count -gt 1 }).Count -gt 0) {
+        . "$PSScriptRoot/tammi-group-send.ps1"
+        . $helper -Action LoadFunctions | Out-Null
+        Send-TammiReportGroups -Items $items -Folder $Folder
+        return
+    }
     & powershell.exe -NoProfile -STA -File $helper -Action SendFullAuto -BatchFile (Join-Path $Folder 'batch.json') -CheckpointFile (Join-Path $Folder 'checkpoint.json') -ReportFile (Join-Path $Folder 'report.json')
     if ($LASTEXITCODE -ne 0) { throw 'Sender stopped' }
 } finally {

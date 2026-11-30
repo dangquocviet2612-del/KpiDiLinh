@@ -7,10 +7,10 @@ const xml = (value: string) => value.replace(/&/g,"&amp;").replace(/</g,"&lt;").
 type Counts = Record<"FTTH" | "THS" | "CAMERA", number>;
 export function amountImage(kind: "cuoc" | "cdt", account: string, from: string, to: string, amount: number, secondary: number, counts?:Counts) {
   const cuoc = kind === "cuoc";
-  const accent = cuoc ? "#f3bb72" : "#62d9c1";
+
   const period = from === to ? date(from) : date(from) + " – " + date(to);
   const money = number.format(amount) + " đồng";
-  const height = 382;
+
   if (!cuoc) {
     const groups = [
       {key:"FTTH", start:"#087f80", end:"#102f50", tint:"#86e1eb", icon:'<path d="M2 10q12-11 24 0M6 15q8-7 16 0M10 20q4-4 8 0"/><circle cx="14" cy="25" r="1"/>'},
@@ -44,18 +44,34 @@ export function amountImage(kind: "cuoc" | "cdt", account: string, from: string,
       <text x="32" y="442" font-size="24" fill="#b8cbd8">Cơ cấu thuê bao</text>${cards}</g></svg>`;
     return renderTammiPng(svg);
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}" font-family="Arial">
-    <rect width="800" height="${height}" fill="#ffffff"/>
-    <rect width="800" height="144" fill="#14384a"/>
-    <rect width="8" height="144" fill="${accent}"/>
-    <text x="32" y="60" fill="#ffffff" font-size="40" font-weight="700">${cuoc ? "Cước còn thiếu" : "CDT đã thu"}</text>
-    <text x="32" y="112" fill="#dfebef" font-size="${Math.min(24, 680/Math.max(account.length,1))}">${xml(account)}</text>
-    <text x="768" y="111" text-anchor="end" fill="#dfebef" font-size="22">${period}</text>
-    <text x="32" y="198" fill="#526975" font-size="22">${cuoc ? "Số tiền còn thiếu" : "Tổng tiền đã thu"}</text>
-    <text x="30" y="275" fill="${cuoc ? "#874f12" : "#076953"}" font-size="${Math.min(66,1080/money.length)}" font-weight="700">${money}</text>
-    <rect x="0" y="310" width="800" height="72" fill="#edf3f4"/>
-    <text x="32" y="355" fill="#34515d" font-size="23">${cuoc ? "Đã thu" : "Số giao dịch"}</text>
-    <text x="768" y="355" text-anchor="end" fill="#16394a" font-size="26" font-weight="700">${number.format(secondary)}${cuoc ? " đồng" : ""}</text>
-    </svg>`;
+  const waves = Array.from({length:9}, (_,i) =>
+    `<path d="M${335+i*18} 395 C${560+i*7} 284 600 ${270-i*13} 815 ${184+i*9}"/>`
+  ).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="382" font-family="Arial">
+    <defs>
+      <linearGradient id="header"><stop stop-color="#103d69"/><stop offset="1" stop-color="#198690"/></linearGradient>
+      <linearGradient id="paper" x2="90%" y2="100%"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#eef2f5"/></linearGradient>
+      <linearGradient id="balance"><stop stop-color="#980d34"/><stop offset="1" stop-color="#c74743"/></linearGradient>
+      <clipPath id="card"><rect width="800" height="382" rx="14"/></clipPath>
+    </defs>
+    <g clip-path="url(#card)">
+      <rect width="800" height="382" fill="url(#paper)"/>
+      <g fill="none" stroke="#c4d2dd" stroke-opacity=".42">${waves}</g>
+      <rect width="800" height="143" fill="url(#header)"/><rect width="8" height="143" fill="#ed853d"/>
+      <text x="32" y="60" fill="white" font-size="40">Cước còn thiếu</text>
+      <g transform="translate(334 29)" stroke="#d3ebef" stroke-width="2.5" fill="none" stroke-linejoin="round">
+        <path d="M0 0h22v28l-4-3-4 3-4-3-5 3-5-3zM5 7h12M5 13h9"/>
+        <circle cx="23" cy="23" r="7" fill="#235f78"/><path d="M23 19v5m0 2v1"/>
+      </g>
+      <text x="32" y="111" fill="#c7e1e8" font-size="${Math.min(25,700/Math.max(1,account.length))}">${xml(account)}</text>
+      <g transform="translate(620 90)" stroke="#c7e1e8" stroke-width="2.2" fill="none"><rect y="3" width="20" height="18" rx="3"/><path d="M0 9h20M5 0v6m10-6v6"/></g>
+      <text x="776" y="111" text-anchor="end" fill="#d4edf0" font-size="24">${date(from)}</text>
+      <text x="32" y="199" fill="#43515a" font-size="24">Số tiền còn thiếu</text>
+      <text x="30" y="278" fill="${amount>0?'url(#balance)':'#126957'}" font-size="${Math.min(68,1100/money.length)}" font-weight="700">${money}</text>
+      <path d="M32 313h744" stroke="#c4cdd4"/>
+      <circle cx="46" cy="351" r="12" fill="#17637a"/><path d="m40 351 4 4 8-9" stroke="#fff" fill="none" stroke-width="2.5"/>
+      <text x="68" y="360" fill="#203e4d" font-size="26">Đã thu</text>
+      <text x="776" y="360" text-anchor="end" fill="#203e4d" font-size="27">${number.format(secondary)} đồng</text>
+    </g></svg>`;
   return renderTammiPng(svg);
 }

@@ -1,9 +1,20 @@
 # Tiến độ dự án KpiDiLinh
 
+## Cập nhật ảnh Cước còn thiếu — 30/11/2026
+
+- Mẫu ảnh Tammi hiển thị mã CTV và ngày báo cáo trên nền xanh chuyển màu, số còn thiếu ở giữa và số đã thu ở cuối. Đã xuất PNG kiểm tra dấu tiếng Việt và bố cục với số tiền mẫu.
+
+## Tammi: tìm người nhận một lần khi gửi cả ba báo cáo — 30/11/2026
+
+- Bộ gửi Windows dùng lại cuộc trò chuyện đã xác minh cho các ảnh liên tiếp của cùng CTV và số Tammi. Trước mỗi ảnh vẫn kiểm tra ô soạn thuộc đúng cuộc trò chuyện, ghi kết quả riêng từng ảnh và dừng nếu đổi chat hoặc kết quả gửi chưa rõ.
+- Fixture Windows PowerShell: hai CTV, sáu ảnh, hai lần tìm và hai lần xác minh. Kiểm tra đổi chat sau ảnh đầu và chạy qua entry point của worker với helper giả. Chưa gửi tin thật.
+- Tối ưu gửi nhóm: kiểm tra ảnh đã dán và ô soạn đã trống ngay lập tức, kiểm tra lại sau 75 ms nếu cần. Fixture 6 ảnh với độ trễ giao diện giả 60 ms: 2.680 ms trước sửa, 1.178 ms sau sửa. Fixture giao diện chậm 350 ms cũng đạt. Chưa đo thời gian gửi trên Tammi thật.
+
 ## Sửa chữ thành ô vuông trong ảnh Tammi — 30/11/2026
 
 - Tái hiện trên Production: chữ ngoài ảnh đọc được nhưng PNG của KPI hiện ô vuông. Đóng gói font Geist và cấu hình Fontconfig cùng API cho cả KPI, Cước và CDT; dùng chữ “đồng” cho đơn vị tiền vì font thiếu ký tự ₫.
 - Đã so trực tiếp vùng tiêu đề trong PNG trước/sau trên domain chính: từ ô vuông thành “KPI cá nhân” có dấu. Kiểm tra qua ADMIN đến bước xem trước, nút gửi sẵn sàng; không gửi tin thật.
+- Kiểm tra lại bản Production cuối `86ecad9` trên domain chính: đã đọc trực tiếp chữ “KPI cá nhân”, “Số tiền còn thiếu”, “Tổng tiền đã thu” và đơn vị “đồng” trong PNG. Bản xem trước KPI đã qua xác minh của bộ gửi Windows; không bấm gửi.
 
 ## Gửi báo cáo Tammi từ Production qua máy Windows — 30/11/2026
 
