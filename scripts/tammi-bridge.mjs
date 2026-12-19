@@ -28,13 +28,15 @@ async function handle(b){
   if(b.action==="health")return {ready:true,channel:"TamiUser"};
   const c=await claims(b.proof,b.action);
   if(b.action==="prepare"){
+    const channel=c.channel ?? "TamiUser";
+    if(!["Tami","TamiUser"].includes(channel))throw Error("Cách gửi không hợp lệ.");
     if(jobs.has(c.id))throw Error("Lượt gửi đã tồn tại.");
     const helper=await readFile(path.join(process.env.APPDATA,"VietDQ","zalo_helper.ps1"),"utf8").catch(()=>"");
     if(!helper.includes("function Resolve-TamiUserPhone"))throw Error("Hãy cập nhật VietDQ hỗ trợ gửi Tammi theo User.");
     const contacts=await readJson(path.join(process.env.APPDATA,"VietDQ","zalo_contacts.json")).catch(()=>{throw Error("Chưa có danh bạ VietDQ trên máy này.");});
     const folder=await mkdtemp(path.join(os.tmpdir(),"Tammi-"));
-    jobs.set(c.id,{owner:c.owner,accounts:new Set(c.accounts),expires:Date.now()+1800000,folder,contacts,batch:[],started:false,done:false});
-    return {ready:true};
+    jobs.set(c.id,{channel,owner:c.owner,accounts:new Set(c.accounts),expires:Date.now()+1800000,folder,contacts,batch:[],started:false,done:false});
+    return {ready:true,channel};
   }
   const job=jobs.get(b.id);
   if(!job || job.owner!==c.owner || job.expires<Date.now())throw Error("Lượt gửi đã hết hạn. Hãy xem trước lại.");
@@ -42,12 +44,12 @@ async function handle(b){
     if(job.started || !job.accounts.has(c.account))throw Error("CTV không thuộc lượt gửi.");
     const png=Buffer.from(b.image,"base64");
     if(createHash("sha256").update(png).digest("hex")!==c.hash)throw Error("Ảnh không khớp.");
-    const {reason,phone,code}=tammiRecipient(job.contacts,c.account,job.batch);
+    const {reason,phone,code}=tammiRecipient(job.contacts,c.account,job.batch,job.channel);
     if(reason)return {reason};
     if(job.batch.some(x=>x.name===c.name))throw Error("Ảnh đã chuẩn bị.");
     const file=path.join(job.folder,job.batch.length+".png");
     await writeFile(file,png,{flag:"wx"});
-    job.batch.push({channel:"TamiUser",code,account:c.account,name:c.name,phone,file,message:""});
+    job.batch.push({channel:job.channel,code,account:c.account,name:c.name,phone,file,message:""});
     return {reason:""};
   }
   if(c.id!==b.id || job.batch.some(x=>!c.accounts.includes(x.account)))throw Error("Không có quyền.");

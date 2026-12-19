@@ -11,7 +11,7 @@ import {spawn} from "node:child_process";
 export const runtime = "nodejs";
 export async function GET(){return Response.json({key:publicKey()});}
 const jobs = () => path.join(process.cwd(),".local","tammi-jobs");
-type Item = {name:string; account?:string; phone:string; file:string; channel:"TamiUser"; code:string; message:string};
+type Item = {name:string; account?:string; phone:string; file:string; channel:"TamiUser"|"Tami"; code:string; message:string};
 type Job = {owner:string; batch:Item[]; created:number};
 const exists = (file:string) => access(file).then(()=>true,()=>false);
 const jsonFile = async (p:string) => JSON.parse((await readFile(p,"utf8")).replace(/^\uFEFF/,""));
@@ -26,6 +26,8 @@ export async function POST(req:Request) {
   const owner = session.user.name;
   try {
     const b = await req.json();
+    const channel = b.channel ?? "TamiUser";
+    if (channel !== "TamiUser" && channel !== "Tami") return fail("Cách gửi không hợp lệ.");
     const users = await prisma.user.findMany({where:{role:"CTV",...(session.user.role==="MANAGER"?{managerCode:owner}:{})},select:{username:true,managerCode:true}});
     const allowed = new Set(users.map(u=>u.username));
     if (!local && b.action==="image") {
@@ -36,7 +38,7 @@ export async function POST(req:Request) {
     }
     if (!local && ["send","status","prepare"].includes(b.action)) {
       if(typeof b.id!=="string" || !/^[0-9a-f-]{36}$/i.test(b.id) || !Array.isArray(b.accounts) || b.accounts.some((a:string)=>!allowed.has(a))) return fail("Danh sách gửi không hợp lệ.",403);
-      return Response.json({proof:ticket({action:b.action,id:b.id,owner,accounts:b.accounts})});
+      return Response.json({proof:ticket({action:b.action,id:b.id,owner,channel,accounts:b.accounts})});
     }
     if (b.action === "list") {
       const where = {ctvUser:{in:[...allowed]}};
@@ -63,7 +65,7 @@ export async function POST(req:Request) {
       await mkdir(folder,{recursive:true});
       const batch: Item[] = [], previews = [];
       for (const name of new Set<string>(b.accounts)) {
-        const recipient = tammiRecipient(contacts,name,batch);
+        const recipient = tammiRecipient(contacts,name,batch,channel);
         for (const period of periods) {
         const itemName = all ? name+" · "+period.label : name;
         const image = await reportImage(period.kind,name,period.from,period.to);
@@ -72,7 +74,7 @@ export async function POST(req:Request) {
         if (image && !reason) {
           const file = path.join(folder,batch.length+".png");
           await writeFile(file,image);
-          batch.push({channel:"TamiUser",code:recipient.code!,name:itemName,account:name,phone:recipient.phone!,file,message:""});
+          batch.push({channel,code:recipient.code!,name:itemName,account:name,phone:recipient.phone!,file,message:""});
         }
         }
       }

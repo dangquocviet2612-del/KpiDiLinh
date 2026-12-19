@@ -9,8 +9,8 @@ function ConvertTo-TamiPhone($Phone) { $Phone }
 function Ensure-TamiReady { $script:tamiHwnd=1; return $true }
 function Get-TamiUserKey($Code) { $Code.Split("_")[0] }
 function Resolve-TamiUserPhone($Code,$Phone) { $Phone }
-function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { $script:searches += $UserKey }
-function Open-TamiConversation($Hwnd,$Phone,$UserKey) { $script:checks += $UserKey; return @{ Verified=$true; ConversationId=$UserKey; UserKey=$UserKey } }
+function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { $script:searches += ($UserKey + $Phone) }
+function Open-TamiConversation($Hwnd,$Phone,$UserKey) { $script:checks += ($UserKey + $Phone); return @{ Verified=$true; ConversationId=($UserKey + $Phone); UserKey=$UserKey } }
 function Get-TamiComposerState($Hwnd,$ConversationId) {
     if ($script:changeChat -and $script:states[0] -eq 'Submitted') { return }
     $visible = if ($script:transition -and $script:transition.ElapsedMilliseconds -lt $UiDelayMs) { !$script:pasted } else { $script:pasted }
@@ -30,6 +30,10 @@ $items = @(foreach ($person in 'A','B') {
         @{account="ctv$person";code="ctv${person}_LDG_CNKD";phone="";name="$person-$kind";file=$image;channel='TamiUser';message=''}
     }
 })
+foreach ($mode in "TamiUser","Tami") {
+if ($mode -eq "Tami") {
+    foreach ($item in $items) { $item.channel=$mode; $item.phone=$item.account }
+}
 foreach ($changeChat in $false,$true) {
     $script:sent=0; $script:pasted=$false; $script:searches=@(); $script:checks=@(); $script:transition=$null
     $timer=[Diagnostics.Stopwatch]::StartNew()
@@ -39,5 +43,6 @@ foreach ($changeChat in $false,$true) {
     } elseif (($searches -join ',') -ne 'ctvA,ctvB' -or ($checks -join ',') -ne 'ctvA,ctvB' -or $sent -ne 6 -or ($states -ne 'Submitted')) {
         throw 'Unexpected send or verification count'
     } else { Write-Output ("Six images: {0} ms (UI transition {1} ms)" -f $timer.ElapsedMilliseconds,$UiDelayMs) }
+}
 }
 'Passed: six images, two searches, two verified conversations; changed conversation stops the batch.'

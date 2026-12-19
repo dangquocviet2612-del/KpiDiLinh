@@ -16,14 +16,15 @@ async function bridge<T>(body:Record<string,unknown>):Promise<T>{
   if(!r.ok)throw new Error(result.error || "Bộ gửi Windows gặp lỗi.");
   return result;
 }
-async function dispatch<T>(action:string,id:string,accounts:string[]):Promise<T>{
+async function dispatch<T>(action:string,id:string,accounts:string[],channel?:string):Promise<T>{
   if(!onProduction())return call<T>({action,id});
-  const {proof}=await call<{proof:string}>({action,id,accounts});
+  const {proof}=await call<{proof:string}>({action,id,accounts,channel});
   return bridge<T>({action,id,proof});
 }
 const statuses:Record<string,string>={Submitted:"Đã thao tác gửi",Pending:"Chờ gửi",Attempting:"Đang gửi",FailedBeforeSend:"Lỗi trước khi gửi",NeedsReview:"Cần kiểm tra trên Tammi"};
 export default function Reports(){
   const [users,setUsers]=useState<string[]>([]),[selected,select]=useState<string[]>([]);
+  const [channel,setChannel]=useState("TamiUser");
   const [kind,setKind]=useState("kpi");
   const [bundleDates,setBundleDates]=useState<{kpi?:string;cuoc?:string}>({});
   const range=kind==="cdt" || kind==="all";
@@ -67,7 +68,8 @@ export default function Reports(){
     try{
       if(onProduction()){
         const batchId=crypto.randomUUID();
-        await dispatch("prepare",batchId,selected);
+        const prepared=await dispatch<{channel?:string}>("prepare",batchId,selected,channel);
+        if(prepared.channel!==channel) throw new Error("Hãy cập nhật bộ gửi Tammi trên Windows để chọn cách gửi.");
         const periods=kind==="all"?[
           {kind:"kpi",from:bundleDates.kpi??latest.kpi,to:bundleDates.kpi??latest.kpi},
           {kind:"cuoc",from:bundleDates.cuoc??latest.cuoc,to:bundleDates.cuoc??latest.cuoc},
@@ -82,7 +84,7 @@ export default function Reports(){
         setRows(list);setId(batchId);setActive(list.find(i=>i.image)?.name??"");
         return;
       }
-      const d=await call<{id:string;previews:Preview[]}>({action:"preview",accounts:selected,kind,from,to:range?end:from,kpiDate:bundleDates.kpi??latest.kpi,cuocDate:bundleDates.cuoc??latest.cuoc});
+      const d=await call<{id:string;previews:Preview[]}>({action:"preview",channel,accounts:selected,kind,from,to:range?end:from,kpiDate:bundleDates.kpi??latest.kpi,cuocDate:bundleDates.cuoc??latest.cuoc});
       setRows(d.previews);setId(d.id);setActive(d.previews.find(i=>i.image)?.name??"");
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
@@ -101,6 +103,9 @@ export default function Reports(){
       <legend className={styles.srOnly}>Thiết lập báo cáo</legend><div className={styles.controls}>
       <label>Loại báo cáo<select value={kind} onChange={e=>changeReport(e.target.value)}>
         <option value="kpi">KPI cá nhân</option><option value="cuoc">Cước còn thiếu</option><option value="cdt">CDT đã thu</option><option value="all">Cả 3 báo cáo</option></select></label>
+      <label>Cách gửi<select value={channel} onChange={e=>{clear();setChannel(e.target.value);}}>
+        <option value="TamiUser">Theo username</option><option value="Tami">Theo số điện thoại</option>
+      </select></label>
       {kind==="all"&&(["kpi","cuoc"] as const).map(k=><label key={k}>{k==="kpi"?"Ngày KPI":"Ngày Cước"}<input type="date" value={bundleDates[k]??latest[k]??""} onChange={e=>{clear();setBundleDates({...bundleDates,[k]:e.target.value});}}/></label>)}
       <label>{kind==="all"?"CDT từ ngày":range?"Từ ngày":"Ngày báo cáo"}<input type="date" value={from} onChange={e=>{clear();setFrom(e.target.value);}}/></label>
       {range&&<label>Đến ngày<input type="date" min={from} value={end} onChange={e=>{clear();setEnd(e.target.value);}}/></label>}</div>
@@ -117,6 +122,6 @@ export default function Reports(){
     {rows.length>0&&<section className={styles.panel}><h2>Danh sách gửi</h2>
       {rows.map(r=><div key={r.name}><button disabled={!r.image} onClick={()=>setActive(r.name)}>{r.name}</button> {r.reason||results[r.name]||"Sẵn sàng"}</div>)}
       {image&&<img className={styles.preview} src={"data:image/png;base64,"+image} alt={"Ảnh báo cáo của "+active}/>}
-      <button disabled={busy||!id||!ready} onClick={send}>Gửi qua Tammi ({ready} ảnh)</button>
+      <button disabled={busy||!id||!ready} onClick={send}>Gửi qua Tammi theo {channel==="Tami"?"SĐT":"username"} ({ready} ảnh)</button>
     </section>}</main>;
 }

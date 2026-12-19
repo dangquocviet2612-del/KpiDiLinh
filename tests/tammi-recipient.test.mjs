@@ -28,3 +28,14 @@ test("ignore only former staff for username collisions, keep phone checks", () =
   assert.ok(tammiRecipient([current,{...former,employment:"active"}],current.code,[]).reason);
   assert.ok(tammiRecipient([current,{...former,tamiPhone:current.tamiPhone}],current.code,[]).reason);
 });
+
+test("phone mode requires a unique phone and permits matching usernames", () => {
+  const current = {...person,tamiPhone:"0912345678"};
+  const other = {code:"CTV01_ABC_CNKD",tamiPhone:"0987654321"};
+  const check = contacts => tammiRecipient(contacts,current.code,[],"Tami").reason;
+  assert.equal(check([current,other]),"");
+  assert.ok(check([person]));
+  assert.ok(check([{...current,employment:"inactive"}]));
+  assert.ok(check([current,{...other,tamiPhone:current.tamiPhone}]));
+  assert.ok(tammiRecipient([current],current.code,[{phone:current.tamiPhone,account:current.account}],"Tami").reason);
+});

@@ -1672,3 +1672,4 @@ Chi tiết `docs/map-compact-controls.md`. Evidence private `.local/deployment/m
 - Một hoặc ba ảnh dùng chung bộ gửi, xác minh cuộc trò chuyện một lần mỗi nhóm CTV. Đã kiểm tra TypeScript, node --test tests/tammi-recipient.test.mjs và mô phỏng tests/tammi-group-send.fixture.ps1. Chưa gửi thật. Script gửi KPI thủ công cũ giữ nguyên theo số.
 
 - Sửa kiểm tra trùng username Tammi trên bridge và API local, bỏ qua bản ghi inactive khi đếm user. Vẫn chặn gửi cho người đã nghỉ, trùng số hoặc trùng user đang làm. ANLT qua kiểm tra danh bạ, chưa gửi thật.
+- Tammi có lựa chọn gửi theo username (mặc định) hoặc theo số điện thoại cho cả lượt. Đổi cách gửi phải xem trước lại. Bridge Windows và API local lưu kênh đã chọn. Đã thử mô phỏng cả hai cách với 3 ảnh mỗi CTV.
