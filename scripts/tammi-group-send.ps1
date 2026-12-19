@@ -15,6 +15,7 @@ function Send-TammiReportGroups {
     for ($i=0; $i -lt $Items.Count; $i++) {
         $item = $Items[$i]
         $attempted = $false
+        $stage = 'recipient'
         try {
             $userKey = ''
             if ($item.channel -eq 'TamiUser') {
@@ -29,11 +30,22 @@ function Send-TammiReportGroups {
                 throw 'Invalid Tammi report item'
             }
             if ($currentKey -cne $userKey -or $currentPhone -ne $phone -or $currentAccount -ine $item.account) {
+                $stage = 'open-window'
                 if (!(Ensure-TamiReady)) { throw $script:tamiReadyError }
                 $window = $script:tamiHwnd
                 $lookup = @{Hwnd=$window; Phone=$phone}
                 if ($userKey) { $lookup.UserKey = $userKey }
+                $stage = 'wait-search'
+                $clock = [Diagnostics.Stopwatch]::StartNew()
+                while (!(Get-TamiSearchControl $window)) {
+                    if ($script:congNoStopRequested -or $clock.ElapsedMilliseconds -ge 20000) {
+                        throw 'Tammi search unavailable'
+                    }
+                    Start-Sleep -Milliseconds 250
+                }
+                $stage = 'search'
                 Set-TamiSearchPhone @lookup
+                $stage = 'verify-chat'
                 $target = Open-TamiConversation @lookup
                 if ($userKey -and $target.UserKey -cne $userKey) { throw 'Tammi user mismatch' }
                 $currentKey = $userKey
@@ -42,14 +54,18 @@ function Send-TammiReportGroups {
                 $currentPhone = $phone
                 $currentAccount = $item.account
             }
+            $stage = 'composer'
             $composer = Get-TamiComposerState $window $conversation
             if (!(Test-TamiComposerEmpty $composer)) { throw 'Conversation changed or draft exists' }
             $editor = $composer.Editor
-            if (!(Set-SafeClipboardContent -FilePath $item.file)) { throw 'Clipboard unavailable' }
+            $stage = 'copy-image'
+            if (!(Set-SafeClipboardContent -FilePath $item.file -AsImage)) { throw 'Clipboard unavailable' }
+            $stage = 'focus'
             if (!(Select-TamiControl $window $editor -Focus)) { throw 'Cannot focus composer' }
             if (!(Test-TamiComposerEmpty (Get-TamiFocusedComposer $window $conversation $editor))) { throw 'Composer changed' }
             $states[$i].status = 'Attempting'
             Write-ZaloCheckpointAtomic $checkpointPath $checkpoint
+            $stage = 'paste'
             $attempted = $true
             Send-ZaloKey -Key '^v'
             $ready = $false
@@ -60,6 +76,7 @@ function Send-TammiReportGroups {
                 if ($n -lt $probeDelays.Count) { Start-Sleep -Milliseconds $probeDelays[$n] }
             }
             if (!$ready) { throw 'Image preview unavailable' }
+            $stage = 'submit'
             Send-ZaloKey -Key '{ENTER}'
             $cleared = $false
             for ($n=0; $n -le $probeDelays.Count; $n++) {
@@ -70,6 +87,7 @@ function Send-TammiReportGroups {
             $states[$i].status = 'Submitted'
             Write-ZaloCheckpointAtomic $checkpointPath $checkpoint
         } catch {
+            $checkpoint.failure = @{index=$i; stage=$stage; line=$_.InvocationInfo.ScriptLineNumber; type=$_.Exception.GetType().Name}
             $states[$i].status = if ($attempted) { 'NeedsReview' } else { 'FailedBeforeSend' }
             for ($j=$i+1; $j -lt $Items.Count; $j++) { $states[$j].status='FailedBeforeSend' }
             Write-ZaloCheckpointAtomic $checkpointPath $checkpoint

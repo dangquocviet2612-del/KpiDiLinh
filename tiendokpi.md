@@ -1673,3 +1673,4 @@ Chi tiết `docs/map-compact-controls.md`. Evidence private `.local/deployment/m
 
 - Sửa kiểm tra trùng username Tammi trên bridge và API local, bỏ qua bản ghi inactive khi đếm user. Vẫn chặn gửi cho người đã nghỉ, trùng số hoặc trùng user đang làm. ANLT qua kiểm tra danh bạ, chưa gửi thật.
 - Tammi có lựa chọn gửi theo username (mặc định) hoặc theo số điện thoại cho cả lượt. Đổi cách gửi phải xem trước lại. Bridge Windows và API local lưu kênh đã chọn. Đã thử mô phỏng cả hai cách với 3 ảnh mỗi CTV.
+- Xử lý lượt 7 ảnh TamiUser dừng trước khi gửi. Bộ gửi nhóm Windows chờ ô tìm kiếm tối đa 20 giây, sao chép PNG dưới dạng ảnh, lưu bước lỗi vào checkpoint. Mô phỏng tải chậm qua cả 2 chế độ. Kiểm tra thực tế dừng trước sao chép, chưa gửi lại. Chưa xác định chắc nguyên nhân lượt cũ.

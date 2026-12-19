@@ -6,10 +6,11 @@ $image = Join-Path $dir.FullName 'test.png'
 [IO.File]::WriteAllBytes($image,[byte[]]@(0))
 function Write-ZaloCheckpointAtomic($Path,$Data) { $script:states = @($Data.items | ForEach-Object status) }
 function ConvertTo-TamiPhone($Phone) { $Phone }
+function Get-TamiSearchControl($Hwnd) { $script:probes++; return ($script:probes -gt 2) }
 function Ensure-TamiReady { $script:tamiHwnd=1; return $true }
 function Get-TamiUserKey($Code) { $Code.Split("_")[0] }
 function Resolve-TamiUserPhone($Code,$Phone) { $Phone }
-function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { $script:searches += ($UserKey + $Phone) }
+function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { if ($script:probes -lt 3) { throw 'Search not ready' }; $script:searches += ($UserKey + $Phone) }
 function Open-TamiConversation($Hwnd,$Phone,$UserKey) { $script:checks += ($UserKey + $Phone); return @{ Verified=$true; ConversationId=($UserKey + $Phone); UserKey=$UserKey } }
 function Get-TamiComposerState($Hwnd,$ConversationId) {
     if ($script:changeChat -and $script:states[0] -eq 'Submitted') { return }
@@ -17,7 +18,7 @@ function Get-TamiComposerState($Hwnd,$ConversationId) {
     return @{Editor='editor';ImagePreview=$visible}
 }
 function Test-TamiComposerEmpty($Composer) { return ($Composer -and !$Composer.ImagePreview) }
-function Set-SafeClipboardContent($FilePath) { return $true }
+function Set-SafeClipboardContent($FilePath,[switch]$AsImage) { return $AsImage.IsPresent }
 function Select-TamiControl($window,$editor,[switch]$Focus) { return $true }
 function Get-TamiFocusedComposer($window,$conversation,$editor) { Get-TamiComposerState $window $conversation }
 function Get-TamiComposerText($Editor) { return '' }
@@ -35,6 +36,7 @@ if ($mode -eq "Tami") {
     foreach ($item in $items) { $item.channel=$mode; $item.phone=$item.account }
 }
 foreach ($changeChat in $false,$true) {
+    $script:probes=0
     $script:sent=0; $script:pasted=$false; $script:searches=@(); $script:checks=@(); $script:transition=$null
     $timer=[Diagnostics.Stopwatch]::StartNew()
     try { Send-TammiReportGroups $items $dir.FullName } catch { if (!$changeChat) { throw } }
