@@ -19,7 +19,7 @@ export function tammiRecipient(contacts, account, batch) {
   const phone = phoneOf(person);
   if (person.employment && clean(person.employment) !== "active") return {reason:"CTV không còn hoạt động"};
   if (!key || key !== userKey(account)) return {reason:"User Tammi không khớp mã CTV"};
-  if (contacts.filter(c => userKey(c.code) === key).length !== 1 ||
+  if (contacts.filter(c => clean(c.employment) !== "inactive" && userKey(c.code) === key).length !== 1 ||
       batch.some(i => userKey(i.code) === key && i.account !== account)) return {reason:"Trùng User Tammi"};
   if (clean(person.tamiPhone) && !/^0\d{9}$/.test(phone)) return {reason:"Số Tammi không hợp lệ"};
   if (phone && contacts.filter(c => phoneOf(c) === phone).length !== 1) return {reason:"Số Tammi bị trùng"};

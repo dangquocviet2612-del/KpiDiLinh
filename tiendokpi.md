@@ -1670,3 +1670,5 @@ Chi tiết `docs/map-compact-controls.md`. Evidence private `.local/deployment/m
 ### Tammi theo User VietDQ
 - Menu gửi báo cáo qua bridge Windows và API local dùng TamiUser. Cần VietDQ có Resolve-TamiUserPhone và scripts/tammi-recipient.mjs đi cùng bridge. Mã CTV và tài khoản CNKD phải khớp user. Chặn trùng user, số sai/trùng và CTV nghỉ. Đối chiếu thêm số nếu có.
 - Một hoặc ba ảnh dùng chung bộ gửi, xác minh cuộc trò chuyện một lần mỗi nhóm CTV. Đã kiểm tra TypeScript, node --test tests/tammi-recipient.test.mjs và mô phỏng tests/tammi-group-send.fixture.ps1. Chưa gửi thật. Script gửi KPI thủ công cũ giữ nguyên theo số.
+
+- Sửa kiểm tra trùng username Tammi trên bridge và API local, bỏ qua bản ghi inactive khi đếm user. Vẫn chặn gửi cho người đã nghỉ, trùng số hoặc trùng user đang làm. ANLT qua kiểm tra danh bạ, chưa gửi thật.

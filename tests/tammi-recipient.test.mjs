@@ -18,3 +18,13 @@ test("reject ambiguous, inactive, invalid and conflicting recipients",()=>{
   ]) assert.ok(tammiRecipient(directory,person.account,[]).reason);
   assert.ok(tammiRecipient([person],person.account,[{code:person.code,account:person.code}]).reason);
 });
+
+test("ignore only former staff for username collisions, keep phone checks", () => {
+  const current = {...person, tamiPhone:"0912345678"};
+  const former = {code:"CNKD_CSHGD_LDG_CTV01", employment:"inactive"};
+  const directory = [current, former];
+  assert.equal(tammiRecipient(directory,current.code,[]).reason,"");
+  assert.ok(tammiRecipient(directory,former.code,[]).reason);
+  assert.ok(tammiRecipient([current,{...former,employment:"active"}],current.code,[]).reason);
+  assert.ok(tammiRecipient([current,{...former,tamiPhone:current.tamiPhone}],current.code,[]).reason);
+});
