@@ -7,8 +7,10 @@ $image = Join-Path $dir.FullName 'test.png'
 function Write-ZaloCheckpointAtomic($Path,$Data) { $script:states = @($Data.items | ForEach-Object status) }
 function ConvertTo-TamiPhone($Phone) { $Phone }
 function Ensure-TamiReady { $script:tamiHwnd=1; return $true }
-function Set-TamiSearchPhone($Hwnd,$Phone) { $script:searches += $Phone }
-function Open-TamiConversation($Hwnd,$Phone) { $script:checks += $Phone; return @{ Verified=$true; ConversationId=$Phone } }
+function Get-TamiUserKey($Code) { $Code.Split("_")[0] }
+function Resolve-TamiUserPhone($Code,$Phone) { $Phone }
+function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { $script:searches += $UserKey }
+function Open-TamiConversation($Hwnd,$Phone,$UserKey) { $script:checks += $UserKey; return @{ Verified=$true; ConversationId=$UserKey; UserKey=$UserKey } }
 function Get-TamiComposerState($Hwnd,$ConversationId) {
     if ($script:changeChat -and $script:states[0] -eq 'Submitted') { return }
     $visible = if ($script:transition -and $script:transition.ElapsedMilliseconds -lt $UiDelayMs) { !$script:pasted } else { $script:pasted }
@@ -25,7 +27,7 @@ function Send-ZaloKey($Key) {
 }
 $items = @(foreach ($person in 'A','B') {
     foreach ($kind in 'KPI','Cuoc','CDT') {
-        @{account=$person;phone="test-$person";name="$person-$kind";file=$image;channel='Tami';message=''}
+        @{account="ctv$person";code="ctv${person}_LDG_CNKD";phone="";name="$person-$kind";file=$image;channel='TamiUser';message=''}
     }
 })
 foreach ($changeChat in $false,$true) {
@@ -34,7 +36,7 @@ foreach ($changeChat in $false,$true) {
     try { Send-TammiReportGroups $items $dir.FullName } catch { if (!$changeChat) { throw } }
     if ($changeChat) {
         if ($sent -ne 1 -or $states[0] -ne 'Submitted' -or $states[1] -ne 'FailedBeforeSend') { throw 'Changed conversation was not stopped' }
-    } elseif (($searches -join ',') -ne 'test-A,test-B' -or ($checks -join ',') -ne 'test-A,test-B' -or $sent -ne 6 -or ($states -ne 'Submitted')) {
+    } elseif (($searches -join ',') -ne 'ctvA,ctvB' -or ($checks -join ',') -ne 'ctvA,ctvB' -or $sent -ne 6 -or ($states -ne 'Submitted')) {
         throw 'Unexpected send or verification count'
     } else { Write-Output ("Six images: {0} ms (UI transition {1} ms)" -f $timer.ElapsedMilliseconds,$UiDelayMs) }
 }

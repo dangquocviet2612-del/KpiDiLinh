@@ -6,6 +6,7 @@ function Send-TammiReportGroups {
     $checkpoint = @{items=$states}
     $checkpointPath = Join-Path $Folder 'checkpoint.json'
     Write-ZaloCheckpointAtomic $checkpointPath $checkpoint
+    $currentKey = $null
     $currentPhone = $null
     $currentAccount = $null
     $conversation = $null
@@ -15,16 +16,27 @@ function Send-TammiReportGroups {
         $item = $Items[$i]
         $attempted = $false
         try {
-            $phone = ConvertTo-TamiPhone $item.phone
-            if (!$phone -or !$item.account -or $item.channel -ne 'Tami' -or $item.message -or
+            $userKey = ''
+            if ($item.channel -eq 'TamiUser') {
+                $userKey = Get-TamiUserKey $item.code
+                if (!$userKey -or $userKey -cne (Get-TamiUserKey $item.account)) { throw 'Invalid Tammi user' }
+                $phone = Resolve-TamiUserPhone $item.code $item.phone
+            } elseif ($item.channel -eq 'Tami') {
+                $phone = ConvertTo-TamiPhone $item.phone
+            } else { throw 'Invalid Tammi channel' }
+            if ((!$phone -and !$userKey) -or !$item.account -or $item.message -or
                 [IO.Path]::GetExtension($item.file) -ine '.png' -or ![IO.File]::Exists($item.file)) {
                 throw 'Invalid Tammi report item'
             }
-            if ($currentPhone -ne $phone -or $currentAccount -ine $item.account) {
+            if ($currentKey -cne $userKey -or $currentPhone -ne $phone -or $currentAccount -ine $item.account) {
                 if (!(Ensure-TamiReady)) { throw $script:tamiReadyError }
                 $window = $script:tamiHwnd
-                Set-TamiSearchPhone -Hwnd $window -Phone $phone
-                $target = Open-TamiConversation -Hwnd $window -Phone $phone
+                $lookup = @{Hwnd=$window; Phone=$phone}
+                if ($userKey) { $lookup.UserKey = $userKey }
+                Set-TamiSearchPhone @lookup
+                $target = Open-TamiConversation @lookup
+                if ($userKey -and $target.UserKey -cne $userKey) { throw 'Tammi user mismatch' }
+                $currentKey = $userKey
                 if (!$target.Verified -or !$target.ConversationId) { throw 'Recipient verification failed' }
                 $conversation = $target.ConversationId
                 $currentPhone = $phone

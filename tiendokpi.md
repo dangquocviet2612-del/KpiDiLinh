@@ -1666,3 +1666,7 @@ Chi tiết `docs/map-compact-controls.md`; evidence private `.local/performance/
 - Không đổi env/database settings, chạy migration hoặc tạo protection token mới. Không đóng gate native Windows/libSQL, auth68, Node0TB timing/strict-visual, lỗi pointer hộp xác nhận hay nghiệm thu ba role/dữ liệu/mạng thật. Commit tài liệu riêng sau phát hành chỉ ghi nhận kết quả, không thay source đã deploy; project chưa nối Git tự deploy.
 
 Chi tiết `docs/map-compact-controls.md`. Evidence private `.local/deployment/map-compact-publish-20261101/` giữ source/hash, scan/dry-run, CI/provider metadata, rollback và smoke; không đưa credential/database/dữ liệu mẫu local lên Git hoặc Vercel.
+
+### Tammi theo User VietDQ
+- Menu gửi báo cáo qua bridge Windows và API local dùng TamiUser. Cần VietDQ có Resolve-TamiUserPhone và scripts/tammi-recipient.mjs đi cùng bridge. Mã CTV và tài khoản CNKD phải khớp user. Chặn trùng user, số sai/trùng và CTV nghỉ. Đối chiếu thêm số nếu có.
+- Một hoặc ba ảnh dùng chung bộ gửi, xác minh cuộc trò chuyện một lần mỗi nhóm CTV. Đã kiểm tra TypeScript, node --test tests/tammi-recipient.test.mjs và mô phỏng tests/tammi-group-send.fixture.ps1. Chưa gửi thật. Script gửi KPI thủ công cũ giữ nguyên theo số.

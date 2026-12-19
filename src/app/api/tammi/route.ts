@@ -1,3 +1,4 @@
+import {tammiRecipient} from "../../../../scripts/tammi-recipient.mjs";
 import {auth} from "@/auth";
 import {prisma} from "@/lib/prisma";
 import {reportImage} from "@/lib/tammi-report";
@@ -10,7 +11,7 @@ import {spawn} from "node:child_process";
 export const runtime = "nodejs";
 export async function GET(){return Response.json({key:publicKey()});}
 const jobs = () => path.join(process.cwd(),".local","tammi-jobs");
-type Item = {name:string; account?:string; phone:string; file:string; channel:"Tami"; message:string};
+type Item = {name:string; account?:string; phone:string; file:string; channel:"TamiUser"; code:string; message:string};
 type Job = {owner:string; batch:Item[]; created:number};
 const exists = (file:string) => access(file).then(()=>true,()=>false);
 const jsonFile = async (p:string) => JSON.parse((await readFile(p,"utf8")).replace(/^\uFEFF/,""));
@@ -61,23 +62,20 @@ export async function POST(req:Request) {
       const id = randomUUID(), folder = path.join(jobs(),id);
       await mkdir(folder,{recursive:true});
       const batch: Item[] = [], previews = [];
-      const phoneOf = (c: typeof contacts[number]) => String(c.tamiPhone || "").replace(/[\s().-]/g,"").replace(/^\+84/,"0");
       for (const name of new Set<string>(b.accounts)) {
-        const matches = contacts.filter(c=>[c.account,c.code].some(k=>k?.trim().toLowerCase()===name.toLowerCase()));
-        const phone = matches.length===1 ? phoneOf(matches[0]) : "";
+        const recipient = tammiRecipient(contacts,name,batch);
         for (const period of periods) {
         const itemName = all ? name+" · "+period.label : name;
         const image = await reportImage(period.kind,name,period.from,period.to);
-        const reason = !image ? "Không có dữ liệu" : !/^0\d{9}$/.test(phone) ? "Thiếu số Tammi hoặc danh bạ không khớp" : contacts.filter(c=>phoneOf(c)===phone).length!==1 ? "Số Tammi bị trùng" : "";
+        const reason = !image ? "Không có dữ liệu" : recipient.reason;
         previews.push({name:itemName,reason,image:image?.toString("base64")});
         if (image && !reason) {
           const file = path.join(folder,batch.length+".png");
           await writeFile(file,image);
-          batch.push({channel:"Tami",name:itemName,account:name,phone,file,message:""});
+          batch.push({channel:"TamiUser",code:recipient.code!,name:itemName,account:name,phone:recipient.phone!,file,message:""});
         }
         }
       }
-      if (new Set(batch.map(i=>i.phone)).size !== new Set(batch.map(i=>i.account)).size) return fail("Nhiều CTV cùng số Tammi. Kiểm tra lại danh bạ.");
       await writeFile(path.join(folder,"job.json"),JSON.stringify({owner,batch,created:Date.now()} satisfies Job));
       return Response.json({id,previews});
     }

@@ -8,7 +8,7 @@ try {
     $helper = Join-Path $env:APPDATA 'VietDQ/zalo_helper.ps1'
     if (!(Select-String -LiteralPath $helper -SimpleMatch 'function Send-TamiDispatchItem' -Quiet)) { throw 'Tammi helper unavailable' }
     $items = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $Folder 'batch.json') | ConvertFrom-Json
-    if (@($items | Group-Object account,phone | Where-Object { $_.Count -gt 1 }).Count -gt 0) {
+    if (@($items | Where-Object channel -eq TamiUser).Count -or @($items | Group-Object account,phone | Where-Object { $_.Count -gt 1 }).Count -gt 0) {
         . "$PSScriptRoot/tammi-group-send.ps1"
         . $helper -Action LoadFunctions | Out-Null
         Send-TammiReportGroups -Items $items -Folder $Folder

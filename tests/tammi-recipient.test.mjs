@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {tammiRecipient, userKey} from "../scripts/tammi-recipient.mjs";
+
+const person = {code:"CTV01_LDG_CNKD",account:"CNKD_LDG_CTV01"};
+test("VietDQ user aliases and optional phone",()=>{
+  assert.equal(userKey(person.account),"ctv01");
+  assert.equal(userKey(person.code),"ctv01");
+  assert.deepEqual(tammiRecipient([person],person.account,[]),{reason:"",code:person.code,phone:""});
+  const saved = {...person,tamiPhone:"+84 912345678"};
+  assert.equal(tammiRecipient([saved],person.code,[]).phone,"0912345678");
+});
+test("reject ambiguous, inactive, invalid and conflicting recipients",()=>{
+  for (const directory of [
+    [], [person,{code:"CTV01_ABC_CNKD"}], [{...person,employment:"inactive"}],
+    [{...person,tamiPhone:"invalid"}], [{...person,code:"OTHER_LDG_CNKD"}],
+    [{...person,tamiPhone:"0912345678"},{code:"OTHER",tamiPhone:"+84912345678"}]
+  ]) assert.ok(tammiRecipient(directory,person.account,[]).reason);
+  assert.ok(tammiRecipient([person],person.account,[{code:person.code,account:person.code}]).reason);
+});

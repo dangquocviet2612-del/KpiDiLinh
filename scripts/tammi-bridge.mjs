@@ -1,3 +1,4 @@
+import {tammiRecipient} from "./tammi-recipient.mjs";
 import http from "node:http";
 import {createHash,verify} from "node:crypto";
 import {mkdir,readFile,writeFile,mkdtemp} from "node:fs/promises";
@@ -23,12 +24,13 @@ async function claims(token,action){
   return c;
 }
 const readJson=async f=>JSON.parse((await readFile(f,"utf8")).replace(/^\uFEFF/,""));
-const normalize=c=>String(c?.tamiPhone||"").replace(/[\s().-]/g,"").replace(/^\+84/,"0");
 async function handle(b){
-  if(b.action==="health")return {ready:true};
+  if(b.action==="health")return {ready:true,channel:"TamiUser"};
   const c=await claims(b.proof,b.action);
   if(b.action==="prepare"){
     if(jobs.has(c.id))throw Error("Lượt gửi đã tồn tại.");
+    const helper=await readFile(path.join(process.env.APPDATA,"VietDQ","zalo_helper.ps1"),"utf8").catch(()=>"");
+    if(!helper.includes("function Resolve-TamiUserPhone"))throw Error("Hãy cập nhật VietDQ hỗ trợ gửi Tammi theo User.");
     const contacts=await readJson(path.join(process.env.APPDATA,"VietDQ","zalo_contacts.json")).catch(()=>{throw Error("Chưa có danh bạ VietDQ trên máy này.");});
     const folder=await mkdtemp(path.join(os.tmpdir(),"Tammi-"));
     jobs.set(c.id,{owner:c.owner,accounts:new Set(c.accounts),expires:Date.now()+1800000,folder,contacts,batch:[],started:false,done:false});
@@ -40,14 +42,12 @@ async function handle(b){
     if(job.started || !job.accounts.has(c.account))throw Error("CTV không thuộc lượt gửi.");
     const png=Buffer.from(b.image,"base64");
     if(createHash("sha256").update(png).digest("hex")!==c.hash)throw Error("Ảnh không khớp.");
-    const matches=job.contacts.filter(x=>[x.code,x.account].some(k=>String(k||"").trim().toLowerCase()===c.account.toLowerCase()));
-    const phone=normalize(matches[0]);
-    if(matches.length!==1 || !/^0\d{9}$/.test(phone))return {reason:"Thiếu số Tammi hoặc danh bạ không khớp"};
-    if(job.contacts.filter(x=>normalize(x)===phone).length!==1 || job.batch.some(x=>x.phone===phone && x.account!==c.account))return {reason:"Số Tammi bị trùng"};
+    const {reason,phone,code}=tammiRecipient(job.contacts,c.account,job.batch);
+    if(reason)return {reason};
     if(job.batch.some(x=>x.name===c.name))throw Error("Ảnh đã chuẩn bị.");
     const file=path.join(job.folder,job.batch.length+".png");
     await writeFile(file,png,{flag:"wx"});
-    job.batch.push({channel:"Tami",account:c.account,name:c.name,phone,file,message:""});
+    job.batch.push({channel:"TamiUser",code,account:c.account,name:c.name,phone,file,message:""});
     return {reason:""};
   }
   if(c.id!==b.id || job.batch.some(x=>!c.accounts.includes(x.account)))throw Error("Không có quyền.");
