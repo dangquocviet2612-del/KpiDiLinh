@@ -17,7 +17,18 @@ function Ensure-TamiReady {
 function Get-TamiUserKey($Code) { $Code.Split("_")[0] }
 function Resolve-TamiUserPhone($Code,$Phone) { $Phone }
 function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { if ($script:probes -lt 3) { throw 'Search not ready' }; $script:searches += ($UserKey + $Phone) }
-function Open-TamiConversation($Hwnd,$Phone,$UserKey) { $script:checks += ($UserKey + $Phone); return @{ Verified=$true; ConversationId=($UserKey + $Phone); UserKey=$UserKey } }
+Add-Type 'public class TestViewport { public void Bounds() { throw new System.Exception("Expired viewport"); } }'
+function Get-TamiContactRows {
+    $viewport = [TestViewport]::new()
+    $box = $viewport.Bounds()
+}
+function Read-TamiSearchSnapshot { return @{Root=1; Edit=1; Problem=$script:changedQuery} }
+function Open-TamiConversation($Hwnd,$Phone,$UserKey) {
+    if ($UserKey -and $script:expire) {
+        $script:expire=$false
+        Get-TamiContactRows
+    }
+    $script:checks += ($UserKey + $Phone); return @{ Verified=$true; ConversationId=($UserKey + $Phone); UserKey=$UserKey } }
 function Get-TamiComposerState($Hwnd,$ConversationId) {
     if ($script:changeChat -and $script:states[0] -eq 'Submitted') { return }
     $visible = if ($script:transition -and $script:transition.ElapsedMilliseconds -lt $UiDelayMs) { !$script:pasted } else { $script:pasted }
@@ -42,6 +53,7 @@ if ($mode -eq "Tami") {
     foreach ($item in $items) { $item.channel=$mode; $item.phone=$item.account }
 }
 foreach ($changeChat in $false,$true) {
+    $script:expire=$true
     $script:opens=0
     $script:probes=0
     $script:sent=0; $script:pasted=$false; $script:searches=@(); $script:checks=@(); $script:transition=$null
@@ -52,6 +64,15 @@ foreach ($changeChat in $false,$true) {
     } elseif (($searches -join ',') -ne 'ctvA,ctvB' -or ($checks -join ',') -ne 'ctvA,ctvB' -or $opens -ne 3 -or $sent -ne 6 -or ($states -ne 'Submitted')) {
         throw 'Unexpected send or verification count'
     } else { Write-Output ("Six images: {0} ms (UI transition {1} ms)" -f $timer.ElapsedMilliseconds,$UiDelayMs) }
+}
+if ($mode -eq 'TamiUser') {
+    $script:changedQuery=$true
+    $script:expire=$true
+    $script:changeChat=$false
+    $script:sent=0
+    try { Send-TammiReportGroups $items $dir.FullName } catch { if (!$_.Exception.Message.Contains('Expired viewport')) { throw } }
+    if ($sent -or $states[0] -ne 'FailedBeforeSend') { throw 'Changed query must stop retry' }
+    $script:changedQuery=$false
 }
 }
 'Passed: six images, two searches, two verified conversations; changed conversation stops the batch.'

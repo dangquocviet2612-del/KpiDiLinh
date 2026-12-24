@@ -53,7 +53,18 @@ function Send-TammiReportGroups {
                 $stage = 'search'
                 Set-TamiSearchPhone @lookup
                 $stage = 'verify-chat'
-                $target = Open-TamiConversation @lookup
+                try {
+                    $target = Open-TamiConversation @lookup
+                } catch [System.Management.Automation.MethodInvocationException] {
+                    # VietDQ can lose the results viewport while Tammi refreshes it.
+                    if (!$userKey -or $script:congNoStopRequested -or
+                        $_.InvocationInfo.Line -notmatch '\$viewport\.Bounds\(\)' -or
+                        $_.ScriptStackTrace -notmatch 'Get-TamiContactRows') { throw }
+                    Start-Sleep -Milliseconds 400
+                    $snapshot = Read-TamiSearchSnapshot $window $userKey
+                    if ($script:congNoStopRequested -or !$snapshot.Root -or !$snapshot.Edit -or $snapshot.Problem) { throw }
+                    $target = Open-TamiConversation @lookup
+                }
                 if ($userKey -and $target.UserKey -cne $userKey) { throw 'Tammi user mismatch' }
                 $currentKey = $userKey
                 if (!$target.Verified -or !$target.ConversationId) { throw 'Recipient verification failed' }
