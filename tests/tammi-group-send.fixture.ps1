@@ -7,7 +7,13 @@ $image = Join-Path $dir.FullName 'test.png'
 function Write-ZaloCheckpointAtomic($Path,$Data) { $script:states = @($Data.items | ForEach-Object status) }
 function ConvertTo-TamiPhone($Phone) { $Phone }
 function Get-TamiSearchControl($Hwnd) { $script:probes++; return ($script:probes -gt 2) }
-function Ensure-TamiReady { $script:tamiHwnd=1; return $true }
+function Get-TamiWindowCandidates { return 1 }
+function Ensure-TamiReady {
+    $script:opens++
+    if ($script:opens -eq 1) { return $false }
+    $script:tamiHwnd=1
+    return $true
+}
 function Get-TamiUserKey($Code) { $Code.Split("_")[0] }
 function Resolve-TamiUserPhone($Code,$Phone) { $Phone }
 function Set-TamiSearchPhone($Hwnd,$Phone,$UserKey) { if ($script:probes -lt 3) { throw 'Search not ready' }; $script:searches += ($UserKey + $Phone) }
@@ -36,13 +42,14 @@ if ($mode -eq "Tami") {
     foreach ($item in $items) { $item.channel=$mode; $item.phone=$item.account }
 }
 foreach ($changeChat in $false,$true) {
+    $script:opens=0
     $script:probes=0
     $script:sent=0; $script:pasted=$false; $script:searches=@(); $script:checks=@(); $script:transition=$null
     $timer=[Diagnostics.Stopwatch]::StartNew()
     try { Send-TammiReportGroups $items $dir.FullName } catch { if (!$changeChat) { throw } }
     if ($changeChat) {
         if ($sent -ne 1 -or $states[0] -ne 'Submitted' -or $states[1] -ne 'FailedBeforeSend') { throw 'Changed conversation was not stopped' }
-    } elseif (($searches -join ',') -ne 'ctvA,ctvB' -or ($checks -join ',') -ne 'ctvA,ctvB' -or $sent -ne 6 -or ($states -ne 'Submitted')) {
+    } elseif (($searches -join ',') -ne 'ctvA,ctvB' -or ($checks -join ',') -ne 'ctvA,ctvB' -or $opens -ne 3 -or $sent -ne 6 -or ($states -ne 'Submitted')) {
         throw 'Unexpected send or verification count'
     } else { Write-Output ("Six images: {0} ms (UI transition {1} ms)" -f $timer.ElapsedMilliseconds,$UiDelayMs) }
 }

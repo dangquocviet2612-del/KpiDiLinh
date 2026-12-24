@@ -31,7 +31,14 @@ function Send-TammiReportGroups {
             }
             if ($currentKey -cne $userKey -or $currentPhone -ne $phone -or $currentAccount -ine $item.account) {
                 $stage = 'open-window'
-                if (!(Ensure-TamiReady)) { throw $script:tamiReadyError }
+                if (!(Ensure-TamiReady)) {
+                    # Retry only window activation, never a paste or submission.
+                    if ($script:congNoStopRequested) { throw $script:tamiReadyError }
+                    Start-Sleep -Milliseconds 750
+                    if ($script:congNoStopRequested -or !(Get-TamiWindowCandidates) -or !(Ensure-TamiReady)) {
+                        throw $script:tamiReadyError
+                    }
+                }
                 $window = $script:tamiHwnd
                 $lookup = @{Hwnd=$window; Phone=$phone}
                 if ($userKey) { $lookup.UserKey = $userKey }
